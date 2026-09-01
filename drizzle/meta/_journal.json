@@ -29,6 +29,20 @@
       "when": 1785265787380,
       "tag": "0003_light_captain_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1787428002301,
+      "tag": "0004_add_notification_linking_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1787608535237,
+      "tag": "0005_rename_raw_text_to_text",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { mysqlTable, mysqlEnum, varchar, int, real, boolean, timestamp, text, index } from "drizzle-orm/mysql-core";
+import { mysqlTable, mysqlEnum, varchar, int, real, boolean, timestamp, text, json, index } from "drizzle-orm/mysql-core";
 
 export const chats = mysqlTable("chats", {
   jid: varchar("jid", { length: 255 }).primaryKey(),
@@ -162,6 +162,11 @@ export const dispatchNotifications = mysqlTable("dispatch_notifications", {
   sentAt: timestamp("sent_at"),
   errorMessage: text("error_message"),
   updatedAt: timestamp("updated_at"),
+
+  // --- Notification linking (written by hj-despacho-app via second connection) ---
+  // Canonical entry shape lives in the client-message-formatter proposal §3.1.
+  shipmentIds: json("shipment_ids"),
+  formattedNotifications: json("formatted_notifications"),
 }, (t) => [
   index("idx_dispatch_status").on(t.status),
   index("idx_dispatch_classified_at").on(t.classifiedAt),
