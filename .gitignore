@@ -17,6 +17,7 @@ auth-fetch/
 # IDE
 .vscode/
 .idea/
+.windsurf/
 *.swp
 *.swo
 
