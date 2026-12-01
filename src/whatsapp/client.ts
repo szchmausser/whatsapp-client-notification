@@ -1,5 +1,6 @@
 import makeWASocket, {
   DisconnectReason,
+  fetchLatestWaWebVersion,
   useMultiFileAuthState,
   WASocket,
   ConnectionState,
@@ -33,10 +34,17 @@ export function createClient(
 
   async function connect(): Promise<WASocket> {
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
+    const { version, isLatest } = await fetchLatestWaWebVersion();
+    if (!isLatest) {
+      console.warn(
+        "Could not fetch the latest WhatsApp Web version; using the bundled default"
+      );
+    }
 
     socket = makeWASocket({
       auth: state,
       logger,
+      version,
       syncFullHistory: true,
       markOnlineOnConnect: false,
       browser: ["Client Notification", "Chrome", "4.0.0"],

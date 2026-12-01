@@ -2,6 +2,7 @@
 import "dotenv/config";
 import makeWASocket, {
   DisconnectReason,
+  fetchLatestWaWebVersion,
   useMultiFileAuthState,
   type ConnectionState,
   type WAMessage,
@@ -139,10 +140,17 @@ function buildSocket(
 ): () => Promise<ReturnType<typeof makeWASocket>> {
   return async function connect() {
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
+    const { version, isLatest } = await fetchLatestWaWebVersion();
+    if (!isLatest) {
+      logger.warn(
+        "Could not fetch the latest WhatsApp Web version; using the bundled default",
+      );
+    }
 
     const sock = makeWASocket({
       auth: state,
       logger,
+      version,
       syncFullHistory: true,
       shouldSyncHistoryMessage: ({ syncType, oldestMsgInChunkTimestampSec }) => {
         if (syncType === proto.HistorySync.HistorySyncType.FULL) return false;
