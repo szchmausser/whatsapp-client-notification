@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__engram__mem_search",
+      "mcp__engram__mem_session_summary"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}
