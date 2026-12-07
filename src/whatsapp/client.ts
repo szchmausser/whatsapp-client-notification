@@ -15,6 +15,12 @@ const logger = pino({ level: "error" });
 const SYNC_MAX_AGE_DAYS = 3;
 const SYNC_MAX_AGE_SEC = SYNC_MAX_AGE_DAYS * 24 * 60 * 60;
 
+// A resumed machine leaves the socket flagged as "open" while the WebSocket is
+// already dead, so no reconnection happens and no messages arrive. Detect the
+// wall-clock jump caused by the suspend and force a reconnect.
+const CLOCK_CHECK_INTERVAL_MS = 60_000;
+const CLOCK_JUMP_THRESHOLD_MS = 120_000;
+
 interface ClientResult {
   getSocket: () => WASocket | null;
   onReady: (callback: (socket: WASocket) => void) => void;
@@ -30,7 +36,31 @@ export function createClient(
   let restartCount = 0;
   let readyCallback: ((socket: WASocket) => void) | null = null;
   let reconnectCallback: ((socket: WASocket) => void) | null = null;
+  let clockTimer: NodeJS.Timeout | null = null;
   const MAX_RESTART_DELAY = 60_000;
+
+  function startClockWatchdog(): void {
+    stopClockWatchdog();
+    let lastTick = Date.now();
+    clockTimer = setInterval(() => {
+      const now = Date.now();
+      const elapsed = now - lastTick;
+      lastTick = now;
+      if (elapsed > CLOCK_CHECK_INTERVAL_MS + CLOCK_JUMP_THRESHOLD_MS) {
+        console.warn(
+          `[Watchdog] Clock jumped ${Math.round(elapsed / 1000)}s — machine resumed from suspend. Reconnecting...`
+        );
+        socket?.end(undefined);
+      }
+    }, CLOCK_CHECK_INTERVAL_MS);
+  }
+
+  function stopClockWatchdog(): void {
+    if (clockTimer) {
+      clearInterval(clockTimer);
+      clockTimer = null;
+    }
+  }
 
   async function connect(): Promise<WASocket> {
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
@@ -87,6 +117,7 @@ export function createClient(
       }
 
       if (connection === "close") {
+        stopClockWatchdog();
         const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
         const isLoggedOut = statusCode === DisconnectReason.loggedOut;
         const isReplaced = statusCode === DisconnectReason.connectionReplaced;
@@ -126,6 +157,7 @@ export function createClient(
       if (connection === "open") {
         console.log("WhatsApp connection established");
         restartCount = 0;
+        startClockWatchdog();
 
         // SIEMPRE registrar el handler en cada socket nuevo
         if (readyCallback && socket) {
